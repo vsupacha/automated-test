@@ -67,6 +67,16 @@ window.DocKit = (() => {
     });
     const presetRound = new URLSearchParams(location.search).get('round');
     if (ROUNDS[presetRound]) roundSelect.value = presetRound;
+    // Prefill from the URL fragment (#first=..&last=..&prefix=..&round=..). A fragment is never
+    // sent to the web server, so names linked from the document tracker stay in the browser.
+    const pre = new URLSearchParams(location.hash.slice(1));
+    if (ROUNDS[pre.get('round')]) roundSelect.value = pre.get('round');
+    if (pre.get('first')) $('firstName').value = pre.get('first').slice(0, 80);
+    if (pre.get('last')) $('lastName').value = pre.get('last').slice(0, 80);
+    if (pre.has('prefix')) {
+      const opt = [...$('prefixSelect').options].find(o => o.value === pre.get('prefix'));
+      if (opt) $('prefixSelect').value = opt.value;
+    }
     const today = new Date();
     signDate.value = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     ['prefixSelect', 'firstName', 'lastName', 'roundSelect', 'signDate']
