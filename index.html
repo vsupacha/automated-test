@@ -242,6 +242,23 @@
       .summary-metrics{grid-template-columns:1fr}
     }
 
+    /* ==============================================================
+       SECTION: Certificate verification
+       ============================================================== */
+    .cert-form{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    .cert-form input{flex:1 1 260px;min-width:0;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);font:inherit;letter-spacing:.04em}
+    .cert-form button{cursor:pointer;color:white}
+    .cert-result{margin-top:16px;padding:18px;border-radius:16px;border:1px solid var(--line)}
+    .cert-result[hidden]{display:none}
+    .cert-result h3{margin:0 0 10px;font-size:22px}
+    .cert-result.valid{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.6)}
+    .cert-result.valid h3{color:var(--green)}
+    .cert-result.invalid{background:rgba(251,113,133,.12);border-color:rgba(251,113,133,.6)}
+    .cert-result.invalid h3{color:var(--red)}
+    .cert-result dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}
+    .cert-result dt{color:var(--muted)}
+    .cert-result dd{margin:0;font-weight:700}
+
   </style>
 </head>
 <body>
@@ -257,6 +274,7 @@
           <a class="btn" href="#training-materials">Training materials</a>
           <a class="btn" href="#documents">เอกสาร</a>
           <a class="btn" href="#workshop-status">Photos</a>
+          <a class="btn" href="#verify-certificate">ตรวจสอบประกาศนียบัตร</a>
         </div>
       </div>
       <div class="hero-card">
@@ -290,6 +308,18 @@
       </div>
     </section>
     
+    <!-- SECTION: Certificate verification (?cert=NNN-XXXXXX from the QR code) -->
+    <section class="section card" id="verify-certificate">
+      <h2>ตรวจสอบประกาศนียบัตร</h2>
+      <p class="muted">สแกน QR code บนประกาศนียบัตร หรือกรอกรหัสในรูปแบบ <b>001-ABCDEF</b> เพื่อยืนยันว่าออกโดยหลักสูตรนี้</p>
+      <form class="cert-form" id="certForm" autocomplete="off">
+        <label for="certCode" class="label" hidden>รหัสประกาศนียบัตร</label>
+        <input id="certCode" name="cert" placeholder="เช่น 001-ABCDEF" maxlength="120" spellcheck="false" />
+        <button class="btn primary" type="submit">ตรวจสอบ</button>
+      </form>
+      <div id="certResult" class="cert-result" role="status" aria-live="polite" hidden></div>
+    </section>
+
     <img class="overview-img" src="images/overview.png" alt="ภาพรวมระบบทดสอบอัตโนมัติด้วย LabVIEW, myRIO และ test fixture" />
 
     <!-- SECTION: Training schedule -->
@@ -1027,6 +1057,92 @@
         closeModal();
       }
     });
+    // ==============================================================
+    // Certificate verification
+    //   certs.json maps sha256(code) -> {no, round, name, date, status};
+    //   codes themselves are not published. Code = NNN-XXXXXX (QR: ?cert=CODE).
+    // ==============================================================
+    const THAI_MONTHS = ["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน",
+                         "กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+    const certForm = document.getElementById("certForm");
+    const certInput = document.getElementById("certCode");
+    const certResult = document.getElementById("certResult");
+    let certRegistry = null;
+
+    function normalizeCertCode(raw) {
+      let text = String(raw ?? "").trim();
+      const fromUrl = text.match(/[?&#]cert=([^&#\s]+)/i);
+      if (fromUrl) text = decodeURIComponent(fromUrl[1]);
+      text = text.toUpperCase().replace(/\s+/g, "");
+      const m = text.match(/^(\d{1,3})-([A-Z0-9]{6})$/);
+      return m ? `${m[1].padStart(3, "0")}-${m[2]}` : null;
+    }
+
+    async function sha256Hex(text) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function thaiDate(iso) {
+      const [y, m, d] = iso.split("-").map(Number);
+      return `${d} ${THAI_MONTHS[m - 1]} พ.ศ. ${y + 543}`;
+    }
+
+    function showCertResult(kind, title, body) {
+      certResult.className = `cert-result ${kind}`;
+      certResult.innerHTML = `<h3>${title}</h3>${body}`;
+      certResult.hidden = false;
+    }
+
+    async function verifyCertificate(raw) {
+      const code = normalizeCertCode(raw);
+      if (!code) {
+        showCertResult("invalid", "❌ รูปแบบรหัสไม่ถูกต้อง",
+          `<p>รหัสต้องอยู่ในรูปแบบ <b>001-ABCDEF</b> (ตัวเลข 3 หลัก ขีด และตัวอักษร 6 ตัว)</p>`);
+        return;
+      }
+      certInput.value = code;
+      try {
+        if (!certRegistry) {
+          const response = await fetch("certs.json", { cache: "no-store" });
+          if (!response.ok) throw new Error(response.status);
+          certRegistry = await response.json();
+        }
+        const entry = certRegistry[await sha256Hex(code)];
+        if (!entry) {
+          showCertResult("invalid", "❌ ไม่พบประกาศนียบัตรนี้",
+            `<p>รหัส <b>${escapeHTML(code)}</b> ไม่อยู่ในทะเบียนประกาศนียบัตรของหลักสูตร B0C690121 ` +
+            `โปรดตรวจสอบรหัสอีกครั้ง หรือติดต่อผู้รับผิดชอบหลักสูตร</p>`);
+          return;
+        }
+        const details =
+          `<dl><dt>ลำดับที่</dt><dd>${escapeHTML(entry.no)}</dd>` +
+          `<dt>ชื่อ</dt><dd>${escapeHTML(entry.name)}</dd>` +
+          `<dt>รุ่นที่</dt><dd>${escapeHTML(entry.round)}</dd>` +
+          `<dt>วันที่ออก</dt><dd>${escapeHTML(thaiDate(entry.date))}</dd>` +
+          `<dt>หลักสูตร</dt><dd>การพัฒนาระบบทดสอบแบบอัตโนมัติสำหรับแผงวงจรควบคุมด้วย LabVIEW, TestStand และ myRIO (B0C690121)</dd></dl>`;
+        if (entry.status === "valid") {
+          showCertResult("valid", "✅ ประกาศนียบัตรถูกต้อง (Valid certificate)", details);
+        } else {
+          showCertResult("invalid", "⛔ ประกาศนียบัตรนี้ถูกยกเลิกแล้ว (Revoked)", details);
+        }
+      } catch (error) {
+        showCertResult("invalid", "⚠️ ตรวจสอบไม่ได้ในขณะนี้",
+          `<p>โหลดทะเบียนประกาศนียบัตรไม่สำเร็จ โปรดลองใหม่อีกครั้ง</p>`);
+      }
+    }
+
+    certForm.addEventListener("submit", event => {
+      event.preventDefault();
+      verifyCertificate(certInput.value);
+    });
+
+    const certParam = new URLSearchParams(location.search).get("cert");
+    if (certParam !== null) {
+      verifyCertificate(certParam).then(() => {
+        document.getElementById("verify-certificate").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   </script>
 </body>
 </html>
