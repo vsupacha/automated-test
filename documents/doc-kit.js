@@ -6,7 +6,7 @@ window.DocKit = (() => {
 
   // ---------- constants ----------
   const COURSE = 'การพัฒนาระบบทดสอบแบบอัตโนมัติสำหรับแผงวงจรควบคุมด้วย LabVIEW, TestStand และ myRIO';
-  const COURSE_CODE = 'B0C690121';
+  const COURSE_CODE = 'BOC690121';
   const VENUE = 'คณะวิศวกรรมศาสตร์ มหาวิทยาลัยธรรมศาสตร์ ศูนย์รังสิต';
   // keep in sync with FALLBACK_DATES in ../index.html
   const ROUNDS = {

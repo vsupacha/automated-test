@@ -268,7 +268,7 @@
       <div>
         <span class="badge">Future Mobility • BOI-STEM++ 2569</span>
         <h1>Automated Test for Functional Testing</h1>
-        <p class="lead">การพัฒนาระบบทดสอบแบบอัตโนมัติสำหรับแผงวงจรควบคุมด้วย <b>LabVIEW</b>, <b>TestStand</b> และ <b>NI myRIO</b></p> รหัสหลักสูตร <b>B0C690121</b>
+        <p class="lead">การพัฒนาระบบทดสอบแบบอัตโนมัติสำหรับแผงวงจรควบคุมด้วย <b>LabVIEW</b>, <b>TestStand</b> และ <b>NI myRIO</b></p> รหัสหลักสูตร <b>BOC690121</b>
         <div class="btns">
           <button class="btn disabled" type="button" disabled>โครงการจบแล้ว</button>
           <a class="btn" href="#training-materials">Training materials</a>
@@ -1111,7 +1111,7 @@
         const entry = certRegistry[await sha256Hex(code)];
         if (!entry) {
           showCertResult("invalid", "❌ ไม่พบประกาศนียบัตรนี้",
-            `<p>รหัส <b>${escapeHTML(code)}</b> ไม่อยู่ในทะเบียนประกาศนียบัตรของหลักสูตร B0C690121 ` +
+            `<p>รหัส <b>${escapeHTML(code)}</b> ไม่อยู่ในทะเบียนประกาศนียบัตรของหลักสูตร BOC690121 ` +
             `โปรดตรวจสอบรหัสอีกครั้ง หรือติดต่อผู้รับผิดชอบหลักสูตร</p>`);
           return;
         }
@@ -1120,7 +1120,7 @@
           `<dt>ชื่อ</dt><dd>${escapeHTML(entry.name)}</dd>` +
           `<dt>รุ่นที่</dt><dd>${escapeHTML(entry.round)}</dd>` +
           `<dt>วันที่ออก</dt><dd>${escapeHTML(thaiDate(entry.date))}</dd>` +
-          `<dt>หลักสูตร</dt><dd>การพัฒนาระบบทดสอบแบบอัตโนมัติสำหรับแผงวงจรควบคุมด้วย LabVIEW, TestStand และ myRIO (B0C690121)</dd></dl>`;
+          `<dt>หลักสูตร</dt><dd>การพัฒนาระบบทดสอบแบบอัตโนมัติสำหรับแผงวงจรควบคุมด้วย LabVIEW, TestStand และ myRIO (BOC690121)</dd></dl>`;
         if (entry.status === "valid") {
           showCertResult("valid", "✅ ประกาศนียบัตรถูกต้อง (Valid certificate)", details);
         } else {
